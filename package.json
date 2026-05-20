@@ -1,0 +1,27 @@
+{
+  "name": "telly-monorepo",
+  "version": "1.0.0",
+  "description": "Unlimited calls. No airtime. No data bundles. No Wi-Fi. Just your IP.",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:signaling": "npm run dev -w packages/signaling",
+    "install:all": "npm install"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "socket.io": "^4.8.3"
+  }
+}

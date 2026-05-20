@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String   @id @default(uuid())
+  username             String   @unique
+  tellyId              String   @unique
+  email                String?  @unique
+  passwordHash         String
+  isAdmin              Boolean  @default(false)
+  status               String   @default("ACTIVE") // ACTIVE, SUSPENDED, DELETED
+  isVerified           Boolean  @default(false)
+  isPremium            Boolean  @default(false)
+  freeMinutesRemaining Int      @default(15)
+  deviceToken          String?  // For push notifications
+  avatarUrl            String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  callsMade     CallLog[]      @relation("Caller")
+  callsReceived CallLog[]      @relation("Receiver")
+  subscriptions Subscription[]
+  contacts      Contact[]      @relation("UserContacts")
+  contactOf     Contact[]      @relation("ContactUsers")
+  reports       Report[]       @relation("ReportedUser")
+  supportTickets SupportTicket[]
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  userId    String
+  contactId String
+  createdAt DateTime @default(now())
+
+  user    User @relation("UserContacts", fields: [userId], references: [id], onDelete: Cascade)
+  contact User @relation("ContactUsers", fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contactId])
+}
+
+model CallLog {
+  id                  String   @id @default(uuid())
+  callerId            String
+  receiverId          String
+  durationSeconds     Int
+  dataUsedMegabytes   Float
+  routePath           String?  // "p2p" | "turn" | "sfu"
+  jitterAvg           Float?   // avg jitter in seconds during call
+  packetLoss          Float?   // avg packet loss during call
+  createdAt           DateTime @default(now())
+
+  caller   User @relation("Caller", fields: [callerId], references: [id])
+  receiver User @relation("Receiver", fields: [receiverId], references: [id])
+}
+
+model Subscription {
+  id        String   @id @default(uuid())
+  userId    String
+  planName  String
+  planType  String   @default("trial") // trial, daily, weekly, monthly, unlimited
+  price     Float?
+  status    String   @default("ACTIVE") // ACTIVE, EXPIRED, CANCELLED, PENDING
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id              String   @id @default(uuid())
+  reporterId      String?  // Can be anonymous
+  reportedUserId  String
+  reason          String
+  status          String   @default("PENDING") // PENDING, UNDER_REVIEW, RESOLVED, DISMISSED
+  resolution      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  reportedUser User @relation("ReportedUser", fields: [reportedUserId], references: [id])
+}
+
+model SupportTicket {
+  id          String   @id @default(uuid())
+  userId      String?  // Can be anonymous
+  issue       String
+  priority    String   @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  status      String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  response    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model SystemConfig {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  isPublic    Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  userId      String?
+  amount      Float
+  currency    String   @default("KES")
+  planName    String
+  status      String   @default("PENDING") // PENDING, COMPLETED, FAILED, REFUNDED
+  gateway     String?  // mpesa, stripe, etc.
+  reference   String?  // External reference
+  createdAt   DateTime @default(now())
+}
+
+model NetworkNode {
+  id          String   @id @default(uuid())
+  name        String
+  region      String
+  type        String   // TURN, STUN, SFU
+  address     String
+  port        Int?
+  health      Float    @default(100) // 0-100 percentage
+  latency     Int?     // in ms
+  status      String   @default("ONLINE") // ONLINE, DEGRADED, OFFLINE
+  isPrimary   Boolean  @default(false)
+  lastChecked DateTime @default(now())
+}
